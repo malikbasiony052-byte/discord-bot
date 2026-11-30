@@ -69,14 +69,14 @@ const client = new Client({
 
 // المعرفات الثابتة والصحيحة بدقة تامة
 const VACATION_LOG_CHANNEL_ID = "1552576612648624148";
-const LEADERBOARD_CHANNEL_ID = "1563202261281144952"; 
+const LEADERBOARD_CHANNEL_ID = "1563202261281144952";
 const WARN_PANEL_CHANNEL_ID = "1557330614141587586";
 const WARN_LOG_CHANNEL_ID = "1534996020092600433";
 const WEAPONS_CHANNEL_ID = "1561472930670452866";
 const ALLOWED_ROLE_ID = "1283928161805140022"; // رتبة الدعم الأولى
 const REPORT_EXTRA_ROLE_ID = "1570729047762149506"; // رتبة الشكاوي الثانية
-const WEAPON_SPECIAL_ROLE_ID = "1561471985135910932"; 
-const SPECIAL_USER_ID = "1343942987154984974"; 
+const WEAPON_SPECIAL_ROLE_ID = "1561471985135910932";
+const SPECIAL_USER_ID = "1343942987154984974";
 
 const ROLE_ID_1 = "1552642469789831168";
 const ROLE_ID_2 = "1568516316233465966";
@@ -98,13 +98,10 @@ const STORAGE_MSG_TRACKER = "storage_msg_tracker.json";
 const TASK_RESOURCES_FILE = "task_resources_data.json";
 const WEAPONS_DATA_FILE = "weapons_system_data.json";
 
-// تتبع منشنات التيكت لمنع السبام
-const ticketMentionsTracker = new Map();
-
 const DEFAULT_MEMBERS = [
-    "النمر", "شناوي", "كيموز", "جنزوري", "بسيوني", 
-    "منفاخ", "فرفشة", "شبح", "زياد شاهين", "السيد شحاتة", 
-    "نوفير", "ديشا", "الشاطر", "ابو هاني", "يوسف المصري", 
+    "النمر", "شناوي", "كيموز", "جنزوري", "بسيوني",
+    "منفاخ", "فرفشة", "شبح", "زياد شاهين", "السيد شحاتة",
+    "نوفير", "ديشا", "الشاطر", "ابو هاني", "يوسف المصري",
     "اورتيجا", "موزا", "مورا", "جوكس الونش", "ايجو", "السيوفي", "نور"
 ];
 
@@ -317,8 +314,8 @@ let storage_items = {};
 if (fs.existsSync(STORAGE_FILE)) {
     try { storage_items = JSON.parse(fs.readFileSync(STORAGE_FILE, 'utf8')); } catch (e) {}
 }
-function saveStorageItems() { 
-    fs.writeFileSync(STORAGE_FILE, JSON.stringify(storage_items, null, 2), 'utf8'); 
+function saveStorageItems() {
+    fs.writeFileSync(STORAGE_FILE, JSON.stringify(storage_items, null, 2), 'utf8');
     updateStorageLivePanel();
 }
 
@@ -487,7 +484,7 @@ function buildShowEmbed() {
             `**TABLET GANGS** : ${stock_data["TABLET GANGS"] || 0}\n\n` +
             `📱 **التابلت الحالية (للأعضاء الحاصلين عليها فقط):**\n\n`
         );
-    
+
     let active_holders = [];
     for (let [name, status] of Object.entries(tablets_data)) {
         if (status && status !== "❌ لا يوجد") {
@@ -744,7 +741,7 @@ async function updateLeaderboardEmbeds() {
 
 let activeVoiceUsers = new Map();
 
-client.once('ready', async () => {
+client.once('clientReady', async () => {
     console.log(`✅ البوت الموحد اشتغل بنجاح: ${client.user.tag}`);
     await updateLeaderboardEmbeds();
     await updateWarningsMessage();
@@ -953,7 +950,7 @@ client.on('messageCreate', async (message) => {
 
 // التعامل مع جميع التفاعلات
 client.on('interactionCreate', async (interaction) => {
-    
+
     // 1. القائمة الرئيسية للتيكت
     if (interaction.isStringSelectMenu() && interaction.customId === 'main_ticket_select') {
         await interaction.deferReply({ ephemeral: true });
@@ -980,7 +977,7 @@ client.on('interactionCreate', async (interaction) => {
                         deny: [PermissionFlagsBits.ViewChannel],
                     },
                     {
-                        id: member.id, // صاحب التيكت
+                        id: member.id,
                         allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageChannels],
                     },
                     {
@@ -1093,7 +1090,7 @@ client.on('interactionCreate', async (interaction) => {
 
             const embed = EmbedBuilder.from(interaction.message.embeds[0]);
             embed.addFields({ name: "🛡️ حالة الاستلام:", value: `تم استلام التيكت بواسطة: ${interaction.user}` });
-            
+
             await interaction.update({ embeds: [embed], components: interaction.message.components });
             await interaction.channel.send(`✅ تم استلام التيكت بواسطة المسؤول: ${interaction.user}`);
             return;
@@ -1218,9 +1215,8 @@ client.on('interactionCreate', async (interaction) => {
             await interaction.reply({ content: "❌ هذا الإجراء مخصص للإدارة والأدمن فقط.", ephemeral: true });
             return;
         }
-        let guildMembers = await interaction.guild.members.fetch();
         let eligibleMembers = MEMBERS_LIST.filter(memberName => {
-            let found = guildMembers.find(m => m.displayName.includes(memberName) || m.user.username.includes(memberName));
+            let found = interaction.guild.members.cache.find(m => m.displayName.includes(memberName) || m.user.username.includes(memberName));
             if (!found) return true;
             return found.roles.cache.has(ROLE_ID_1) || found.roles.cache.has(ROLE_ID_2);
         });
@@ -1282,9 +1278,8 @@ client.on('interactionCreate', async (interaction) => {
             return;
         }
         if (cid === 'btn_task_remove_member') {
-            let guildMembers = await interaction.guild.members.fetch();
             let eligibleMembers = MEMBERS_LIST.filter(memberName => {
-                let found = guildMembers.find(m => m.displayName.includes(memberName) || m.user.username.includes(memberName));
+                let found = interaction.guild.members.cache.find(m => m.displayName.includes(memberName) || m.user.username.includes(memberName));
                 if (!found) return true;
                 return found.roles.cache.has(ROLE_ID_1) || found.roles.cache.has(ROLE_ID_2);
             });
@@ -1519,7 +1514,7 @@ client.on('interactionCreate', async (interaction) => {
         if (selectCid.startsWith('warn_level_select_')) {
             let selectedName = selectCid.replace('warn_level_select_', '');
             let level = interaction.values[0];
-            
+
             let modal = new ModalBuilder().setCustomId(`warn_modal_${selectedName}_${level}`).setTitle(`سبب الورن مستوى ${level}`);
             modal.addComponents(
                 new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('warn_reason').setLabel('سبب الورن :').setStyle(TextInputStyle.Paragraph).setRequired(true))
@@ -1705,13 +1700,13 @@ client.on('interactionCreate', async (interaction) => {
                 .setTitle(`⚠️ ورن ${level}`)
                 .setDescription(`👤 **العضو:** ${targetName}\n👑 **بواسطة:** ${interaction.user}\n💬 **السبب:** ${reason}\n⏰ **الوقت:** ${new Date().toLocaleTimeString()} (${new Date().toLocaleDateString()})\n⏳ **المدة:** ${level === '1' ? '10 أيام' : level === '2' ? '15 يوم' : 'دائم (طوال الوقت)'}`)
                 .setColor(0xE74C3C);
-            
+
             let sentMsg = await logChannel.send({ embeds: [logEmbed] });
 
-            warnings_data.warnings_list[targetName] = { 
-                level: level, 
-                messageId: sentMsg.id, 
-                channelId: logChannel.id 
+            warnings_data.warnings_list[targetName] = {
+                level: level,
+                messageId: sentMsg.id,
+                channelId: logChannel.id
             };
             saveWarningsData();
             await updateWarningsMessage();
@@ -1825,7 +1820,7 @@ client.on('interactionCreate', async (interaction) => {
         if (interaction.customId === 'storage_add_item_modal') {
             let itemName = interaction.fields.getTextInputValue('item_name');
             let itemQty = parseInt(interaction.fields.getTextInputValue('item_qty')) || 0;
-            
+
             storage_items[itemName] = (storage_items[itemName] || 0) + itemQty;
             saveStorageItems();
             await interaction.reply({ content: `✅ تم إضافة الصنف (**${itemName}**) بالكمية (\`${itemQty}\`) وتحديث اللوحة الحية!`, ephemeral: true });
@@ -1882,36 +1877,6 @@ client.on('interactionCreate', async (interaction) => {
     }
 });
 
-// نظام الحماية التلقائي للتيكت
-client.on('messageCreate', async (message) => {
-    if (message.author.bot || !message.guild) return;
-
-    if (message.channel.name && (message.channel.name.startsWith('support-') || message.channel.name.startsWith('report-') || message.channel.name.startsWith('gang-apply-'))) {
-        
-        if (message.mentions.has(ALLOWED_ROLE_ID) || message.mentions.has(REPORT_EXTRA_ROLE_ID) || message.mentions.users.size > 0) {
-            let count = ticketMentionsTracker.get(message.author.id) || 0;
-            count++;
-            ticketMentionsTracker.set(message.author.id, count);
-
-            if (count >= 2) {
-                await message.channel.send(`⚠️ **تنبيه تلقائي:** لقد تجاوزت عدد المنشنات المسموحة (مرتين)، سيتم قفل التيكت فوراً بناءً على القوانين!`);
-                
-                try {
-                    await message.author.send("لقد تم قفل تذكرتك بسبب عدم الالتزام بقانون عدم المنشن المتكرر. شكرا لك.");
-                } catch(e) {}
-
-                ticketMentionsTracker.delete(message.author.id);
-
-                setTimeout(async () => {
-                    try {
-                        await message.channel.delete();
-                    } catch (e) {}
-                }, 4000);
-            }
-        }
-    }
-});
-
 import tokensList from "./tokens.js";
 let botToken = process.env.DISCORD_TOKEN;
 if (!botToken && tokensList && tokensList.length > 0) {
@@ -1921,5 +1886,5 @@ if (!botToken && tokensList && tokensList.length > 0) {
 if (botToken) {
     client.login(botToken);
 } else {
-    console.log("❌ تنبيه: لم يتم العثور على التوكن الخاص البوت!");
+    console.log("❌ تنبيه: لم يتم العثور على التوكن الخاص بالبوت!");
 }
